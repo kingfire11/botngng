@@ -43,13 +43,7 @@ async def check_balance(update: Update, context: ContextTypes.DEFAULT_TYPE):
         message = (
             f"📊 Баланс ключа\n\n"
             f"Статус: {data.get('status', 'N/A')}\n"
-            f"План: {data.get('plan', 'N/A')}\n"
-            f"Модели: {', '.join(data.get('models', []))}\n\n"
-            f"Токены: {tokens_used:,} / {tokens_limit:,}\n"
-            f"Осталось: {tokens_remaining:,}\n"
-            f"Запросов: {requests_used:,} / {requests_limit:,}\n"
-            f"RPM лимит: {data.get('rate_limits', {}).get('rpm', 'N/A')}\n"
-            f"Сброс: {period_resets[:10] if period_resets != 'N/A' else 'N/A'}"
+            f"Токены: {tokens_used:,} / {tokens_limit:,}"
         )
 
         await update.message.reply_text(message)
