@@ -1,27 +1,36 @@
 import os
 import requests
 from telegram import Update
-from telegram.ext import Application, CommandHandler, ContextTypes
+from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
 
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "8778052231:AAFYoWr4wayExTzQq-elaz0TPEyUww4AiV8")
-GNGN_API_KEY = os.getenv("GNGN_API_KEY", "sk-ant-api03-GaFM-LePOnoQ0aspB6M2aAFMSx2b7106SbdxyGjGHtI0kea74Pfuf95gEsOn4R49bvr1uIcF6qtk4MZCka_bST1dJnddFAA")
 GNGN_API_URL = "https://api.gngn.my/v1/key/info"
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "Привет! Используй /balance чтобы узнать баланс ключа."
+        "Привет! Отправь мне API ключ и я покажу его баланс."
     )
 
 
-async def balance(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def check_balance(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    api_key = update.message.text.strip()
+
+    if not api_key.startswith("sk-"):
+        await update.message.reply_text("Отправь валидный API ключ (начинается с sk-)")
+        return
+
     try:
         response = requests.get(
             GNGN_API_URL,
-            headers={"x-api-key": GNGN_API_KEY},
+            headers={"x-api-key": api_key},
             timeout=10
         )
         data = response.json()
+
+        if "error" in data:
+            await update.message.reply_text(f"Ошибка: {data.get('error')}")
+            return
 
         usage = data.get("usage", {})
         tokens_used = usage.get("tokens_used", 0)
@@ -51,7 +60,7 @@ async def balance(update: Update, context: ContextTypes.DEFAULT_TYPE):
 def main():
     app = Application.builder().token(TELEGRAM_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("balance", balance))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, check_balance))
     print("Бот запущен...")
     app.run_polling()
 
