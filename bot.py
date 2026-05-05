@@ -34,19 +34,32 @@ async def check_balance(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         usage = data.get("usage", {})
         tokens_used = usage.get("tokens_used", 0)
-        tokens_limit = usage.get("tokens_limit", 0)
-        tokens_remaining = usage.get("tokens_remaining", 0)
-        requests_used = usage.get("requests_used", 0)
-        requests_limit = usage.get("requests_limit", 0)
-        period_resets = usage.get("period_resets", "N/A")
+        balance_usd = data.get("balance_usd", 0)
+        total_spent = data.get("total_spent_usd", 0)
+        per_model = data.get("per_model", {})
 
-        message = (
-            f"📊 Баланс ключа\n\n"
-            f"Статус: {data.get('status', 'N/A')}\n"
-            f"Токены: {tokens_used:,} / {tokens_limit:,}"
-        )
+        lines = [
+            "📊 Баланс ключа",
+            "",
+            f"Имя: {data.get('name', 'N/A')}",
+            f"Статус: {data.get('status', 'N/A')}",
+            f"План: {data.get('plan', 'N/A')}",
+            f"Баланс: ${balance_usd:,.2f}",
+            f"Потрачено всего: ${total_spent:,.2f}",
+            f"Токенов использовано: {tokens_used:,}",
+        ]
 
-        await update.message.reply_text(message)
+        if per_model:
+            lines.append("")
+            lines.append("По моделям:")
+            for model, stats in per_model.items():
+                lines.append(
+                    f"• {model}: in {stats.get('input_tokens', 0):,} / "
+                    f"out {stats.get('output_tokens', 0):,} — "
+                    f"${stats.get('spent_usd', 0):,.2f}"
+                )
+
+        await update.message.reply_text("\n".join(lines))
     except Exception as e:
         await update.message.reply_text(f"Ошибка при получении баланса: {e}")
 
